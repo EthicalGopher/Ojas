@@ -27,7 +27,8 @@ BUNDLETOOL   ?= bundletool
         keystore apk apk-debug aab aab-test install-apk run-apk logs clean clean-android \
         backend backend-install migrate tree-pose-engine tree-pose-test tree-pose-onnx \
         warrior2-engine warrior2-test warrior2-python-test warrior2-onnx pack-logic-test \
-        juice-test moment-word-test theme-test lobby-test profile-test energy-test arena fc1 arjun
+        juice-test moment-word-test theme-test lobby-test profile-test energy-test nutrition-test food-model food-data \
+        arena fc1 arjun
 
 help: ## Show this help
 	@echo "Ojas v$(VERSION) - available commands:"
@@ -86,6 +87,20 @@ pack-logic-test: ## Run the Play asset pack logic tests (needs Node >= 22.18, wh
 juice-test: ## Run the juice (sound/haptics/music) logic tests (Node >= 22.18)
 	@node -e "const [a,b]=process.versions.node.split('.').map(Number); process.exit(a>22||(a===22&&b>=18)?0:1)" || { echo "$@ needs Node >= 22.18 (found $$(node -v))"; exit 1; }
 	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON src/juice/juiceLogic.test.mjs
+
+# Food scan (Utilities). FOOD_SRC = the extracted roboflow_food_recognition folder from
+# assets/models/roboflow_food_recognition.zip (models/, webapp/ and dataset/processed/valid are enough).
+FOOD_SRC ?= assets/models/roboflow_food_recognition
+
+food-model: ## Export the food detector (best.pt -> fp16-weight ONNX) + onnxruntime-web into assets/web/food; needs an APK rebuild
+	python3 scripts/food_model/export_food_model.py $(FOOD_SRC)
+
+food-data: ## Regenerate the food scan's nutrition and portion table (src/features/nutrition/foodData.generated.ts)
+	python3 scripts/food_model/gen_food_data.py $(FOOD_SRC)
+
+nutrition-test: ## Run the food scan logic and detector-decode tests (Node >= 22.18)
+	@node -e "const [a,b]=process.versions.node.split('.').map(Number); process.exit(a>22||(a===22&&b>=18)?0:1)" || { echo "$@ needs Node >= 22.18 (found $$(node -v))"; exit 1; }
+	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON src/features/nutrition/nutritionLogic.test.mjs
 
 BLENDER ?= $(HOME)/blender/blender
 
@@ -208,7 +223,7 @@ profile-test: ## Run the profile read logic tests (Node >= 22.18)
 energy-test: ## Run the match energy logic tests (Node >= 22.18)
 	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON src/utils/energyLogic.test.mjs
 
-check: typecheck pack-logic-test juice-test moment-word-test theme-test lobby-test profile-test energy-test ## Run all checks (typecheck + logic tests + expo-doctor)
+check: typecheck pack-logic-test juice-test moment-word-test theme-test lobby-test profile-test energy-test nutrition-test ## Run all checks (typecheck + logic tests + expo-doctor)
 	-npx expo-doctor
 
 # ---------- Android release ----------
@@ -294,4 +309,6 @@ db-check: ## Check the live database for missing columns/tables the app needs
 	done
 	@r=$$(curl -s "$(SUPABASE_URL)/rest/v1/news?select=id&limit=1" -H "apikey: $(SUPABASE_KEY)"); \
 	  case "$$r" in *PGRST205*) echo "MISSING table news";; *) echo "ok      table news";; esac
+	@r=$$(curl -s "$(SUPABASE_URL)/rest/v1/meal_logs?select=id&limit=1" -H "apikey: $(SUPABASE_KEY)"); \
+	  case "$$r" in *PGRST205*) echo "MISSING table meal_logs";; *) echo "ok      table meal_logs";; esac
 	@echo "If anything is MISSING: run supabase/apply_pending.sql in Supabase Dashboard -> SQL Editor."

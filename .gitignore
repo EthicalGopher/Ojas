@@ -41,3 +41,8 @@ __pycache__/
 *.pyc
 scripts/blender/.cache/
 .arena-render/
+
+# Food recognition source project (10+ GB zip with the dataset); the app ships only web/food/food_detector.onnx
+assets/models/*.zip
+assets/models/*.crdownload
+assets/models/roboflow_food_recognition/

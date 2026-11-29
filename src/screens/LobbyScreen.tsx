@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Image, Modal, Pressable, ScrollView, StatusBar, StyleSheet, useWindowDimensions, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Bell, Bot, Check, ChevronDown, ChevronRight, Clock, Coins, Dumbbell, Flame, GraduationCap, LayoutGrid, Lock, PersonStanding, Settings, Shirt, ShoppingBag, Swords, Trophy, Users, X, Zap } from 'lucide-react-native';
+import { Bell, Bot, Check, ChevronDown, ChevronRight, Clock, Coins, Dumbbell, Flame, GraduationCap, LayoutGrid, Lock, PersonStanding, Settings, Shirt, ShoppingBag, Swords, Trophy, Users, Utensils, X, Zap } from 'lucide-react-native';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Polygon, RadialGradient, Stop } from 'react-native-svg';
 import { EnergyChip, GText, MeterBar, Panel, StatChip } from '../components/game';
 import { Slant } from '../components/game/Slant';
@@ -20,6 +20,7 @@ import { HERO_BACKDROPS, LoopVideo, STORY_VIDEOS, coverSpot } from '../features/
 import { useCharacterCreator } from '../features/avatar/components/CharacterCreator';
 import { TourTarget } from '../features/tour/TourTarget';
 import { DeformityScannerModal } from '../features/camera/components/DeformityScannerModal';
+import { FoodScanner } from '../features/nutrition/components/FoodScanner';
 import { useGameStats } from '../hooks/useGameStats';
 import { useDailyChallenges } from '../hooks/useDailyChallenges';
 import { useEquippedLook } from '../hooks/useEquippedLook';
@@ -86,6 +87,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({ isGuest, onPlay, onOpe
   const [hint, setHint] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [postureOpen, setPostureOpen] = useState(false);
+  const [foodOpen, setFoodOpen] = useState(false);
   const [utilitiesOpen, setUtilitiesOpen] = useState(false);
   const [resetIn, setResetIn] = useState(timeToMidnight());
   useEffect(() => {
@@ -380,6 +382,10 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({ isGuest, onPlay, onOpe
           setUtilitiesOpen(false);
           setPostureOpen(true);
         }}
+        onFood={() => {
+          setUtilitiesOpen(false);
+          setFoodOpen(true);
+        }}
         onAiDuel={(ex) => {
           setUtilitiesOpen(false);
           onPlay('ai_duel', ex);
@@ -390,6 +396,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({ isGuest, onPlay, onOpe
         }}
       />
       {postureOpen && <DeformityScannerModal visible onClose={() => setPostureOpen(false)} />}
+      {foodOpen && <FoodScanner visible onClose={() => setFoodOpen(false)} />}
     </View>
   );
 };
@@ -473,16 +480,17 @@ const QuickButton: React.FC<{ compact?: boolean; icon: React.ComponentType<{ siz
 
 type UtilityIcon = React.ComponentType<{ size?: number; color?: string }>;
 
-/** Utilities: the tools that are not a lobby match (posture check, Human vs AI, AI Tutor, solo). */
+/** Utilities: the tools that are not a lobby match (posture check, food scan, Human vs AI, AI Tutor, solo). */
 const UtilitiesSheet: React.FC<{
   visible: boolean;
   exercises: ExerciseItem[];
   initialExerciseId: string;
   onClose: () => void;
   onPosture: () => void;
+  onFood: () => void;
   onAiDuel: (exercise: ExerciseItem) => void;
   onCamera: (exercise: ExerciseItem, tutor: boolean) => void;
-}> = ({ visible, exercises, initialExerciseId, onClose, onPosture, onAiDuel, onCamera }) => {
+}> = ({ visible, exercises, initialExerciseId, onClose, onPosture, onFood, onAiDuel, onCamera }) => {
   const c = useColors();
   const { height } = useWindowDimensions();
   const [exerciseId, setExerciseId] = useState(initialExerciseId);
@@ -496,6 +504,7 @@ const UtilitiesSheet: React.FC<{
 
   const tools: { key: string; icon: UtilityIcon; title: string; sub: string; cost?: boolean; onPress: () => void }[] = [
     { key: 'posture', icon: PersonStanding, title: 'Posture check', sub: 'Knees, legs, shoulders and back', onPress: onPosture },
+    { key: 'food', icon: Utensils, title: 'Food scan', sub: 'Calories and nutrients from a photo', onPress: onFood },
     { key: 'ai', icon: Bot, title: 'Human vs AI', sub: 'Duel a 3D AI rival', cost: true, onPress: () => onAiDuel(aiExercise) },
     { key: 'tutor', icon: GraduationCap, title: 'AI Tutor', sub: `Form coaching · ${exercise.name}`, onPress: () => onCamera(exercise, true) },
     { key: 'solo', icon: Dumbbell, title: 'Solo workout', sub: `Free reps · ${exercise.name}`, onPress: () => onCamera(exercise, false) },
