@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { signOutWithDeviceCleanup } from '../utils/pushNotifications';
 import {
   StyleSheet,
   Text,
@@ -92,7 +93,6 @@ import {
   FriendshipItem,
 } from '../utils/friendService';
 import { generateRandomUsername } from '../utils/usernameGenerator';
-import { supabase } from '../utils/supabase';
 import { useUserStore } from '../store/userStore';
 import { CoinDot } from '../features/avatar/components/AvatarShopScreen';
 import { GradientFill } from '../features/squad/components/SquadUI';
@@ -126,6 +126,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isSaving, setIsSaving] = useState<boolean>(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const signingOutRef = useRef(false);
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<ProfileTab>('profile');
   const [refreshing, setRefreshing] = useState<boolean>(false);
@@ -446,6 +448,27 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       await loadFriendsData();
     } finally {
       setActionLoadingId(null);
+    }
+  };
+
+  const handleSignOut = async () => {
+    if (signingOutRef.current) return;
+    signingOutRef.current = true;
+    setIsSigningOut(true);
+
+    try {
+      await signOutWithDeviceCleanup();
+      onLogout();
+      console.log('[Auth] Signed out successfully');
+    } catch {
+      console.warn('[Auth] Sign-out failed');
+      showAlert(
+        'Unable to sign out',
+        'Please check your internet connection and try again. An internet connection is required to securely sign out.'
+      );
+    } finally {
+      signingOutRef.current = false;
+      setIsSigningOut(false);
     }
   };
 
@@ -884,18 +907,21 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               </TouchableOpacity>
             ) : (
               <TouchableOpacity
-                style={styles.logoutButton}
+                style={[styles.logoutButton, isSigningOut && { opacity: 0.65 }]}
                 activeOpacity={0.85}
-                onPress={async () => {
-                  try {
-                    await supabase.auth.signOut();
-                  } finally {
-                    onLogout();
-                  }
-                }}
+                onPress={handleSignOut}
+                disabled={isSigningOut}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: isSigningOut, busy: isSigningOut }}
               >
-                <LogOut size={16} color={colors.danger} />
-                <Text style={styles.logoutButtonText}>Sign Out</Text>
+                {isSigningOut ? (
+                  <ActivityIndicator size="small" color={colors.danger} />
+                ) : (
+                  <LogOut size={16} color={colors.danger} />
+                )}
+                <Text style={styles.logoutButtonText}>
+                  {isSigningOut ? 'Signing out...' : 'Sign Out'}
+                </Text>
               </TouchableOpacity>
             )}
           </>

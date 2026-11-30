@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ActivityIndicator, Modal, Pressable, StatusBar, StyleSheet, TextInput, View } from 'react-native';
-
+import { signOutWithDeviceCleanup } from '../../../utils/pushNotifications';
 import { supabase } from '../../../utils/supabase';
 import { Avatar } from '../../../components/Avatar';
 import { generateRandomUsername } from '../../../utils/usernameGenerator';
@@ -285,20 +285,26 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setLoading(true);
 
     try {
-      await supabase.auth.signOut();
-    } catch (e) {}
+      await signOutWithDeviceCleanup();
 
-    setUser(null);
-    setStep('welcome');
-    setEmail('');
-    setPassword('');
-    setShowPassword(false);
+      setUser(null);
+      setStep('welcome');
+      setEmail('');
+      setPassword('');
+      setShowPassword(false);
+
 
     if (onUserChange) {
       onUserChange(null);
     }
+    console.log('[Auth] Signed out successfully');
+    } catch (error) {
+    console.warn('[Auth] Sign-out failed');
 
-    setLoading(false);
+     setErrorMsg('Unable to sign out. Please try again.');
+     } finally {
+      setLoading(false);
+     }
   };
 
   const switchMode = (signUp: boolean) => {
