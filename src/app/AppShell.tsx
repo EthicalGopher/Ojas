@@ -30,6 +30,10 @@ import { connectMatchSocket, disconnectMatchSocket } from '../utils/matchmaking'
 import { useGameStats } from '../hooks/useGameStats';
 import { juice } from '../juice/juice';
 import { getNotifications, scheduleStreakReminders } from '../utils/streakReminders';
+import {
+  registerDeviceToken,
+  startPushTokenListener,
+} from '../utils/pushNotifications';
 import type { SimulatedOpponent } from '../utils/simulatedOpponent';
 import { supabase } from '../utils/supabase';
 import { SessionOrigin, useUserStore } from '../store/userStore';
@@ -97,6 +101,32 @@ export default function AppShell() {
     scheduleStreakReminders(streak).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?.id, streak.current, streak.activeToday]);
+
+
+
+
+  // Register Firebase device token and monitor token changes.
+  useEffect(() => {
+    if (!currentUser?.id || isGuest || currentUser.isGuest) return;
+    if (isAuthLoading || !splashDone) return;
+
+    const userId = currentUser.id;
+    const stopTokenListener = startPushTokenListener(userId);
+
+    registerDeviceToken(undefined, userId).catch((error) => {
+      console.warn('[Push] Initialization failed:', error);
+    });
+
+    return () => {
+      stopTokenListener();
+    };
+  }, [
+    currentUser?.id,
+    currentUser?.isGuest,
+    isGuest,
+    isAuthLoading,
+    splashDone,
+  ]);
 
   // Tapping a reminder opens the Train tab.
   useEffect(() => {
