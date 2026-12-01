@@ -14,6 +14,7 @@ import { CameraScreen } from '../features/camera/components/CameraScreen';
 import { MatchCameraScreen, MatchMode } from '../features/match/components/MatchCameraScreen';
 import { StreakSplash } from '../components/StreakSplash';
 import { AppSplash } from '../components/AppSplash';
+import { PlayScreen } from '../screens/PlayScreen';
 import { AppTutorial } from '../components/AppTutorial';
 import { CoachMarks } from '../features/tour/CoachMarks';
 import { AlertHost } from '../components/alert';
@@ -69,7 +70,8 @@ export default function AppShell() {
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true);
-  const [splashDone, setSplashDone] = useState<boolean>(false);
+  const [brandDone, setBrandDone] = useState<boolean>(false); // the brand splash has played
+  const [splashDone, setSplashDone] = useState<boolean>(false); // ...and PLAY was pressed on the title screen
   const [incomingInvite, setIncomingInvite] = useState<BattleInvite | null>(null);
 
   const [soloExerciseId, setSoloExerciseId] = useState<string>('1');
@@ -496,12 +498,26 @@ export default function AppShell() {
 
         <CharacterCreator />
 
-        {/* Brand splash: stays over the app until auth is done, then fades out */}
+        {/* Title screen: the heroes' film behind a PLAY button. Mounted under the brand splash, which
+            fades out over it. PLAY goes into the app, or to sign-in for someone not logged in. */}
         {!splashDone && (
+          <PlayScreen
+            onPlay={() => {
+              setSplashDone(true);
+              if (!currentUser) {
+                setAuthMode('signin');
+                setShowAuthModal(true);
+              }
+            }}
+          />
+        )}
+
+        {/* Brand splash: stays over the app until auth is done, then fades out */}
+        {!brandDone && (
           <AppSplash
             ready
             onDone={() => {
-              setSplashDone(true);
+              setBrandDone(true);
               // Background music starts as the splash ends, without waiting for a first tap.
               juice.music.play('menu');
               juice.unlock();

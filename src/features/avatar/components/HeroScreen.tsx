@@ -244,12 +244,14 @@ const StoryVideo: React.FC<{
 /** The lobby's background: the hero's film on repeat, silent, with no captions. */
 export const LoopVideo: React.FC<{ source: number; poster?: number; webPath?: string }> = ({ source, poster, webPath }) => {
   const fill = [StyleSheet.absoluteFill, { width: '100%' as const, height: '100%' as const }];
-  // The emulator's native video path blinks black; a WebView has its own, so it plays there.
-  const inWebView = IS_EMULATOR && !!webPath;
+  // The emulator's native video path blinks black or stays black; a WebView has its own, so it plays there:
+  // from the APK's asset server (webPath), or else, in a dev build, straight from Metro.
+  const devUrl = IS_EMULATOR && !webPath ? Image.resolveAssetSource(source)?.uri : undefined;
+  const webUrl = IS_EMULATOR ? (webPath ? `${LOCAL_ASSET_ORIGIN}/${webPath}` : devUrl?.startsWith('http') ? devUrl : undefined) : undefined;
   return (
     <>
       {poster != null && <Image source={poster} style={fill} resizeMode="cover" />}
-      {inWebView ? <WebLoop path={webPath!} /> : <NativeLoop source={source} />}
+      {webUrl ? <WebLoop url={webUrl} /> : <NativeLoop source={source} />}
     </>
   );
 };
@@ -263,13 +265,16 @@ const NativeLoop: React.FC<{ source: number }> = ({ source }) => {
   return <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} surfaceType="textureView" />;
 };
 
-// The asset server has no range requests: fetch the whole clip, then loop it from memory.
-const WebLoop: React.FC<{ path: string }> = ({ path }) => (
+// The APK's asset server has no range requests: fetch the whole clip, then loop it from memory. Metro (dev)
+// serves ranges but no CORS header, so its URL streams straight into the video element.
+const WebLoop: React.FC<{ url: string }> = ({ url }) => (
   <WebView
     source={{
       baseUrl: LOCAL_ASSET_ORIGIN,
       html: `<!DOCTYPE html><html><body style="margin:0;background:transparent;overflow:hidden"><video id="v" muted loop playsinline style="position:fixed;inset:0;width:100%;height:100%;object-fit:cover"></video><script>
-fetch(${JSON.stringify(`${LOCAL_ASSET_ORIGIN}/${path}`)}).then(function (r) { return r.blob(); }).then(function (b) { var v = document.getElementById('v'); v.src = URL.createObjectURL(b); v.play(); });
+var u = ${JSON.stringify(url)}, v = document.getElementById('v');
+if (u.indexOf(${JSON.stringify(LOCAL_ASSET_ORIGIN)}) === 0) fetch(u).then(function (r) { return r.blob(); }).then(function (b) { v.src = URL.createObjectURL(b); v.play(); });
+else { v.src = u; v.play(); }
 </script></body></html>`,
     }}
     style={[StyleSheet.absoluteFill, { backgroundColor: 'transparent' }]}
