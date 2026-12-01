@@ -497,7 +497,17 @@ export default function AppShell() {
         <CharacterCreator />
 
         {/* Brand splash: stays over the app until auth is done, then fades out */}
-        {!splashDone && <AppSplash ready onDone={() => setSplashDone(true)} />}
+        {!splashDone && (
+          <AppSplash
+            ready
+            onDone={() => {
+              setSplashDone(true);
+              // Background music starts as the splash ends, without waiting for a first tap.
+              juice.music.play('menu');
+              juice.unlock();
+            }}
+          />
+        )}
 
         {/* Ojas's own alert box (showAlert), over everything */}
         <AlertHost />

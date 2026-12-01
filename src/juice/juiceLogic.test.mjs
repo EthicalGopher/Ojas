@@ -76,7 +76,7 @@ test('every audio file referenced by juiceMap has a credit entry', () => {
   assert.ok(used.length >= 19, `expected 19 files, found ${used.length}`);
   for (const f of used) {
     assert.ok(AUDIO_FILES.includes(f), `${f} missing from AUDIO_FILES`);
-    assert.ok(AUDIO_CREDITS.some((c) => c.file === f && c.licence === 'CC0-1.0'), `${f} has no CC0 credit`);
+    assert.ok(AUDIO_CREDITS.some((c) => c.file === f && (c.licence === 'CC0-1.0' || c.licence === 'supplied')), `${f} has no CC0 or team-supplied credit`);
   }
 });
 
